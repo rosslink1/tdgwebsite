@@ -1,33 +1,116 @@
 (() => {
   'use strict';
-  const KEY='tdg-inventory-v1';
-  const placeholder='https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=500&q=75';
-  const defaults=[
-    {id:'sample-f150',year:2022,make:'Ford',model:'F-150',trim:'XLT SuperCrew',price:36995,mileage:38420,type:'Truck',color:'Oxford White',transmission:'Automatic',drivetrain:'4WD',fuel:'Gasoline',stock:'TDG-2201',image:'https://images.unsplash.com/photo-1551830820-330a71b99659?auto=format&fit=crop&w=1000&q=80',description:'A capable full-size truck with a comfortable cabin and versatile everyday utility. Contact us for details and availability.',featured:true,sold:false},
-    {id:'sample-camry',year:2021,make:'Toyota',model:'Camry',trim:'SE',price:22995,mileage:42115,type:'Sedan',color:'Midnight Black',transmission:'Automatic',drivetrain:'FWD',fuel:'Gasoline',stock:'TDG-2108',image:'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1000&q=80',description:'A well-rounded sedan with a comfortable ride and a clean, modern design. Reach out to learn more or arrange a visit.',featured:true,sold:false},
-    {id:'sample-explorer',year:2020,make:'Ford',model:'Explorer',trim:'Limited',price:24995,mileage:58700,type:'SUV',color:'Silver',transmission:'Automatic',drivetrain:'AWD',fuel:'Gasoline',stock:'TDG-2014',image:'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1000&q=80',description:'A spacious SUV ready for family trips and daily errands. Please contact our team to confirm availability and vehicle details.',featured:false,sold:false},
-    {id:'sample-silverado',year:2019,make:'Chevrolet',model:'Silverado 1500',trim:'LT Crew Cab',price:27995,mileage:72810,type:'Truck',color:'Summit White',transmission:'Automatic',drivetrain:'4WD',fuel:'Gasoline',stock:'TDG-1919',image:'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1000&q=80',description:'A hardworking pickup with useful capability and a roomy crew cab. Contact us for current condition, features, and availability.',featured:false,sold:false},
-    {id:'sample-rav4',year:2022,make:'Toyota',model:'RAV4',trim:'XLE',price:28495,mileage:31600,type:'SUV',color:'Blueprint',transmission:'Automatic',drivetrain:'AWD',fuel:'Gasoline',stock:'TDG-2217',image:'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=80',description:'A versatile compact SUV suited to commutes and weekend plans. Get in touch to ask about this vehicle.',featured:true,sold:false},
-    {id:'sample-accord',year:2018,make:'Honda',model:'Accord',trim:'Sport',price:17995,mileage:69420,type:'Sedan',color:'Modern Steel',transmission:'Automatic',drivetrain:'FWD',fuel:'Gasoline',stock:'TDG-1822',image:'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=80',description:'A comfortable, practical sedan with a sporty look. Contact our team for a walkaround and details.',featured:false,sold:false}
-  ];
-  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number(n)||0);
-  function load(){try{const data=JSON.parse(localStorage.getItem(KEY));return Array.isArray(data)?data:defaults.map(v=>({...v}));}catch{return defaults.map(v=>({...v}));}}
-  let vehicles=load();
-  const tbody=document.querySelector('#admin-vehicle-list'), form=document.querySelector('#vehicle-form'), editor=document.querySelector('#vehicle-editor');
-  function persist(message='Changes saved in this browser.'){localStorage.setItem(KEY,JSON.stringify(vehicles));document.querySelector('#admin-notice').textContent=message;render();}
-  function render(){const q=(document.querySelector('#admin-search').value||'').toLowerCase().trim();const list=vehicles.filter(v=>`${v.year} ${v.make} ${v.model} ${v.trim||''} ${v.stock||''}`.toLowerCase().includes(q));tbody.innerHTML=list.map(v=>`<tr><td><div class="admin-vehicle"><img class="admin-thumb" src="${esc(v.image||placeholder)}" alt="" onerror="this.src='${placeholder}'"><div><strong>${esc(v.year)} ${esc(v.make)} ${esc(v.model)}</strong><small>${esc(v.trim||v.type||'Used vehicle')}</small></div></div></td><td>${esc(v.stock||'—')}</td><td><strong>${money(v.price)}</strong></td><td><span class="admin-status ${v.sold?'sold':''}">${v.sold?'Sold':'Available'}</span></td><td>${v.featured?'Yes':'—'}</td><td><div class="table-actions"><button type="button" data-action="edit" data-id="${esc(v.id)}">Edit</button><button type="button" data-action="duplicate" data-id="${esc(v.id)}">Copy</button><button type="button" data-action="delete" data-id="${esc(v.id)}">Delete</button></div></td></tr>`).join('');document.querySelector('#admin-empty').hidden=list.length>0;const available=vehicles.filter(v=>!v.sold).length;document.querySelector('#admin-stats').innerHTML=`<div class="stat-card"><small>Total vehicles</small><strong>${vehicles.length}</strong></div><div class="stat-card"><small>Available</small><strong>${available}</strong></div><div class="stat-card"><small>Featured</small><strong>${vehicles.filter(v=>v.featured&&!v.sold).length}</strong></div>`;}
-  function showEditor(vehicle){form.reset();form.elements.id.value=vehicle?.id||'';for(const name of ['year','make','model','trim','price','mileage','type','color','transmission','drivetrain','fuel','stock','image','description']){if(form.elements[name])form.elements[name].value=vehicle?.[name]??(name==='type'?'SUV':'');}form.elements.featured.checked=Boolean(vehicle?.featured);form.elements.sold.checked=Boolean(vehicle?.sold);document.querySelector('#editor-title').textContent=vehicle?'Edit vehicle':'Add vehicle';editor.showModal();}
-  document.querySelector('#add-vehicle').addEventListener('click',()=>showEditor(null));
-  document.querySelector('#cancel-editor').addEventListener('click',()=>editor.close());
-  editor.querySelector('.dialog-close').addEventListener('click',()=>editor.close());
-  editor.addEventListener('click',e=>{if(e.target===editor)editor.close();});
-  document.querySelector('#admin-search').addEventListener('input',render);
-  tbody.addEventListener('click',e=>{const button=e.target.closest('button[data-action]');if(!button)return;const vehicle=vehicles.find(v=>v.id===button.dataset.id);if(!vehicle)return;if(button.dataset.action==='edit')showEditor(vehicle);if(button.dataset.action==='duplicate'){const copy={...vehicle,id:crypto.randomUUID?.()||`vehicle-${Date.now()}`,stock:''};vehicles.unshift(copy);persist('Vehicle copied. Update its stock number and details.');}if(button.dataset.action==='delete'&&confirm(`Delete ${vehicle.year} ${vehicle.make} ${vehicle.model}?`)){vehicles=vehicles.filter(v=>v.id!==vehicle.id);persist('Vehicle deleted.');}});
-  form.addEventListener('submit',e=>{e.preventDefault();const data=new FormData(form);const id=data.get('id');const vehicle={id:id||(`vehicle-${crypto.randomUUID?.()||Date.now()}`),year:Number(data.get('year')),make:String(data.get('make')).trim(),model:String(data.get('model')).trim(),trim:String(data.get('trim')).trim(),price:Number(data.get('price')),mileage:Number(data.get('mileage')||0),type:String(data.get('type')||'Other'),color:String(data.get('color')).trim(),transmission:String(data.get('transmission')).trim(),drivetrain:String(data.get('drivetrain')).trim(),fuel:String(data.get('fuel')).trim(),stock:String(data.get('stock')).trim(),image:String(data.get('image')).trim(),description:String(data.get('description')).trim(),featured:form.elements.featured.checked,sold:form.elements.sold.checked};if(!vehicle.image)vehicle.image=placeholder;if(id){vehicles=vehicles.map(v=>v.id===id?vehicle:v);}else vehicles.unshift(vehicle);editor.close();persist(id?'Vehicle updated.':'Vehicle added.');});
-  document.querySelector('#export-data').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(vehicles,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tdg-inventory.json';a.click();URL.revokeObjectURL(url);document.querySelector('#admin-notice').textContent='Inventory JSON exported.';});
-  document.querySelector('#import-file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!Array.isArray(parsed)||parsed.some(v=>!v||typeof v!=='object'||!v.make||!v.model||!Number.isFinite(Number(v.price))))throw new Error('Expected a JSON array of vehicles with make, model, and numeric price.');vehicles=parsed.map(v=>({...v,id:String(v.id||`vehicle-${crypto.randomUUID?.()||Date.now()}-${Math.random().toString(16).slice(2,6)}`),year:Number(v.year)||new Date().getFullYear(),price:Number(v.price),mileage:Number(v.mileage)||0,featured:Boolean(v.featured),sold:Boolean(v.sold)}));persist('Inventory imported successfully.');}catch(error){document.querySelector('#admin-notice').textContent=`Import failed: ${error.message}`;}e.target.value='';});
-  document.querySelector('#export-data').insertAdjacentHTML('afterend','<button class="button button-outline" id="reset-demo" type="button">Reset demo data</button>');
-  document.querySelector('#reset-demo').addEventListener('click',()=>{if(confirm('Replace browser inventory with the original demo vehicles?')){vehicles=defaults.map(v=>({...v}));persist('Demo inventory restored.');}});
-  render();
+  const KEY = 'tdg-inventory-v1';
+  const BUCKET = 'inventory-photos';
+  const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+  const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  const $ = (selector) => document.querySelector(selector);
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = (value) => new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0}).format(Number(value) || 0);
+  const fields = ['year','make','model','trim','price','mileage','type','color','transmission','drivetrain','fuel','stock','image','description'];
+  let client, vehicles = [];
+  const form = $('#vehicle-form'), editor = $('#vehicle-editor');
+  function notice(message, isError = false) { const el = $('#admin-notice'); el.textContent = message; el.classList.toggle('is-error', isError); }
+  function ready() {
+    if (!window.supabase || !window.TDG_SUPABASE_URL || !window.TDG_SUPABASE_ANON_KEY) {
+      notice('Sign-in is not configured yet. Follow SUPABASE-SETUP.md to connect the secure inventory service.', true);
+      $('#sign-in-form').querySelector('button').disabled = true;
+      return;
+    }
+    client = window.supabase.createClient(window.TDG_SUPABASE_URL, window.TDG_SUPABASE_ANON_KEY);
+    $('#sign-in-form').addEventListener('submit', signIn);
+    $('#sign-out').addEventListener('click', async () => { await client.auth.signOut(); });
+    client.auth.onAuthStateChange((_event, session) => { setSession(session); });
+    client.auth.getSession().then(({data, error}) => { if (error) notice(error.message, true); else setSession(data.session); });
+    $('#add-vehicle').addEventListener('click', () => showEditor());
+    $('#cancel-editor').addEventListener('click', () => editor.close());
+    editor.querySelector('.dialog-close').addEventListener('click', () => editor.close());
+    editor.addEventListener('click', (event) => { if (event.target === editor) editor.close(); });
+    $('#admin-search').addEventListener('input', render);
+    $('#admin-vehicle-list').addEventListener('click', handleAction);
+    form.addEventListener('submit', saveVehicle);
+    $('#export-data').addEventListener('click', exportData);
+    $('#import-file').addEventListener('change', importData);
+  }
+  async function signIn(event) {
+    event.preventDefault(); const data = new FormData(event.currentTarget);
+    const {error} = await client.auth.signInWithPassword({email:data.get('email'), password:data.get('password')});
+    if (error) notice(`Sign-in failed: ${error.message}`, true);
+  }
+  async function setSession(session) {
+    $('#sign-in-panel').hidden = Boolean(session);
+    $('#manager-panel').hidden = !session;
+    if (!session) { $('#signed-in-as').textContent = ''; return; }
+    $('#signed-in-as').textContent = `Signed in: ${session.user.email}`;
+    await loadVehicles();
+  }
+  async function loadVehicles() {
+    notice('Loading shared inventory…');
+    const {data, error} = await client.from('vehicles').select('*').order('created_at', {ascending:false});
+    if (error) { notice(`Could not load inventory: ${error.message}`, true); return; }
+    vehicles = data || []; render(); notice('Inventory is connected and saved securely.');
+  }
+  function render() {
+    const query = ($('#admin-search').value || '').trim().toLowerCase();
+    const shown = vehicles.filter(v => `${v.year} ${v.make} ${v.model} ${v.trim || ''} ${v.stock || ''}`.toLowerCase().includes(query));
+    $('#admin-vehicle-list').innerHTML = shown.map(v => `<tr><td><strong>${esc(v.year)} ${esc(v.make)} ${esc(v.model)}</strong><small>${esc(v.trim || '')}</small></td><td>${esc(v.stock || '—')}</td><td>${money(v.price)}</td><td>${v.sold ? 'Sold' : 'Available'}</td><td>${v.featured ? 'Yes' : 'No'}</td><td class="row-actions"><button class="button button-outline" data-action="edit" data-id="${esc(v.id)}">Edit</button><button class="button button-outline" data-action="sold" data-id="${esc(v.id)}">${v.sold ? 'Available' : 'Mark sold'}</button><button class="button button-outline" data-action="delete" data-id="${esc(v.id)}">Delete</button></td></tr>`).join('');
+    $('#admin-empty').hidden = shown.length > 0;
+    $('#admin-stats').innerHTML = `<div><strong>${vehicles.length}</strong><span>Total listings</span></div><div><strong>${vehicles.filter(v => !v.sold).length}</strong><span>Available</span></div><div><strong>${vehicles.filter(v => v.sold).length}</strong><span>Sold</span></div>`;
+  }
+  function showEditor(vehicle) {
+    form.reset(); form.elements.id.value = vehicle?.id || '';
+    fields.forEach(name => { if (form.elements[name]) form.elements[name].value = vehicle?.[name] ?? ''; });
+    form.elements.featured.checked = Boolean(vehicle?.featured); form.elements.sold.checked = Boolean(vehicle?.sold);
+    $('#editor-title').textContent = vehicle ? 'Edit vehicle' : 'Add vehicle'; editor.showModal();
+  }
+  async function uploadPhoto(file) {
+    if (!file) return null;
+    if (!ALLOWED_TYPES.includes(file.type)) throw new Error('Choose a JPEG, PNG, or WebP image.');
+    if (file.size > MAX_PHOTO_BYTES) throw new Error('Photo must be 8 MB or smaller.');
+    const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const {error} = await client.storage.from(BUCKET).upload(path, file, {contentType:file.type, upsert:false});
+    if (error) throw error;
+    const {data} = client.storage.from(BUCKET).getPublicUrl(path);
+    return data.publicUrl;
+  }
+  async function saveVehicle(event) {
+    event.preventDefault(); const submit = form.querySelector('[type=submit]'); submit.disabled = true;
+    try {
+      const data = new FormData(form), id = data.get('id') || crypto.randomUUID();
+      const image = await uploadPhoto(data.get('photo')) || data.get('image') || null;
+      const vehicle = {id, year:Number(data.get('year')), make:String(data.get('make')).trim(), model:String(data.get('model')).trim(), trim:String(data.get('trim')).trim(), price:Number(data.get('price')), mileage:Number(data.get('mileage') || 0), type:data.get('type'), color:String(data.get('color')).trim(), transmission:String(data.get('transmission')).trim(), drivetrain:String(data.get('drivetrain')).trim(), fuel:String(data.get('fuel')).trim(), stock:String(data.get('stock')).trim() || null, image, description:String(data.get('description')).trim(), featured:form.elements.featured.checked, sold:form.elements.sold.checked};
+      const {error} = await client.from('vehicles').upsert(vehicle, {onConflict:'id'});
+      if (error) throw error;
+      editor.close(); notice('Vehicle saved to the shared inventory.'); await loadVehicles();
+    } catch (error) { notice(`Could not save vehicle: ${error.message}`, true); }
+    finally { submit.disabled = false; }
+  }
+  async function handleAction(event) {
+    const button = event.target.closest('button[data-action]'); if (!button) return;
+    const vehicle = vehicles.find(v => v.id === button.dataset.id); if (!vehicle) return;
+    try {
+      if (button.dataset.action === 'edit') { showEditor(vehicle); return; }
+      if (button.dataset.action === 'delete') {
+        if (!confirm(`Delete ${vehicle.year} ${vehicle.make} ${vehicle.model}?`)) return;
+        const {error} = await client.from('vehicles').delete().eq('id', vehicle.id); if (error) throw error;
+      } else {
+        const {error} = await client.from('vehicles').update({sold:!vehicle.sold}).eq('id', vehicle.id); if (error) throw error;
+      }
+      await loadVehicles();
+    } catch (error) { notice(`Action failed: ${error.message}`, true); }
+  }
+  function exportData() { const blob = new Blob([JSON.stringify(vehicles,null,2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='tdg-inventory.json'; a.click(); URL.revokeObjectURL(url); }
+  async function importData(event) {
+    const file = event.target.files?.[0]; if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()); if (!Array.isArray(parsed)) throw new Error('The JSON file must contain an array of vehicles.');
+      const rows = parsed.map(v => ({id:String(v.id || crypto.randomUUID()), year:Number(v.year), make:String(v.make || ''), model:String(v.model || ''), trim:String(v.trim || ''), price:Number(v.price || 0), mileage:Number(v.mileage || 0), type:String(v.type || 'Other'), color:String(v.color || ''), transmission:String(v.transmission || ''), drivetrain:String(v.drivetrain || ''), fuel:String(v.fuel || ''), stock:v.stock ? String(v.stock) : null, image:v.image || null, description:String(v.description || ''), featured:Boolean(v.featured), sold:Boolean(v.sold)}));
+      if (rows.some(v => !v.make || !v.model || !v.year)) throw new Error('Every vehicle needs a year, make, and model.');
+      const {error} = await client.from('vehicles').upsert(rows, {onConflict:'id'}); if (error) throw error;
+      notice(`Imported ${rows.length} vehicle(s).`); await loadVehicles();
+    } catch (error) { notice(`Import failed: ${error.message}`, true); }
+    finally { event.target.value = ''; }
+  }
+  document.addEventListener('DOMContentLoaded', ready);
 })();
