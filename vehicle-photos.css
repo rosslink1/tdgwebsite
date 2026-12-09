@@ -1,7 +1,16 @@
-/* Consistent, landscape vehicle thumbnails on the homepage. */
-.vehicle-card .vehicle-photo{position:relative;display:block;width:100%;height:auto!important;aspect-ratio:16/10;overflow:hidden;background:#e8e8e8;flex:none}
-.vehicle-card .vehicle-photo img{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;max-width:none;object-fit:cover;object-position:center}
-/* Responsive photo gallery in vehicle detail dialogs. */
-.tdg-photo-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;padding:16px;max-height:55vh;overflow:auto}
-.tdg-photo-gallery .dialog-image{display:block;width:100%;height:190px;max-height:none;object-fit:cover;border-radius:8px}
-@media(max-width:600px){.tdg-photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.tdg-photo-gallery .dialog-image{height:130px}}
+/* Click any vehicle gallery thumbnail to view it large; use arrows or keyboard to browse. */
+.tdg-gallery-photo{position:relative;display:block;width:100%;height:190px;padding:0;border:0;border-radius:8px;overflow:hidden;background:#111;cursor:zoom-in}
+.tdg-gallery-photo .dialog-image{width:100%;height:100%;object-fit:cover}
+.tdg-gallery-photo>span{position:absolute;right:8px;bottom:8px;padding:4px 8px;border-radius:4px;background:#101820c9;color:#fff;font-size:.75rem;opacity:0;transition:opacity .15s}
+.tdg-gallery-photo:hover>span,.tdg-gallery-photo:focus-visible>span{opacity:1}
+.tdg-lightbox{position:fixed;inset:0;width:min(96vw,1400px);height:min(94vh,1000px);max-width:none;max-height:none;margin:auto;padding:56px 70px 48px;border:0;border-radius:12px;background:#111;color:#fff;box-shadow:0 12px 60px #0009;overflow:hidden}
+.tdg-lightbox::backdrop{background:#000e}
+.tdg-lightbox figure{display:flex;width:100%;height:100%;margin:0;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.tdg-lightbox-image{display:block;width:100%;height:calc(100% - 34px);object-fit:contain}
+.tdg-lightbox-caption{max-width:90%;color:#fff;text-align:center;font-size:.9rem}
+.tdg-lightbox-close,.tdg-lightbox-nav{position:absolute;z-index:1;display:grid;place-items:center;border:1px solid #ffffff60;background:#101820d9;color:#fff;cursor:pointer}
+.tdg-lightbox-close{top:12px;right:14px;width:42px;height:42px;border-radius:50%;font-size:30px}
+.tdg-lightbox-nav{top:50%;width:48px;height:64px;transform:translateY(-50%);border-radius:8px;font-size:42px;line-height:1}
+.tdg-lightbox-prev{left:12px}.tdg-lightbox-next{right:12px}
+.tdg-lightbox-count{position:absolute;top:24px;left:50%;transform:translateX(-50%);color:#fff;font-size:.9rem}
+@media(max-width:600px){.tdg-gallery-photo{height:130px}.tdg-lightbox{width:100vw;height:100dvh;padding:54px 48px 40px;border-radius:0}.tdg-lightbox-nav{width:38px;height:52px;font-size:34px}.tdg-lightbox-prev{left:5px}.tdg-lightbox-next{right:5px}}
