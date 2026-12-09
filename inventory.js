@@ -3,7 +3,7 @@
   const KEY = 'tdg-inventory-v1';
   const BUCKET = 'inventory-photos';
   const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
-  const MAX_PHOTOS = 40;
+  const MAX_PHOTOS = 50;
   const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   const $ = (selector) => document.querySelector(selector);
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,6 +23,14 @@
     return `tdg-${Date.now()}-${Math.random().toString(36).slice(2,12)}`;
   }
   function notice(message, isError = false) { const el=$('#admin-notice'); el.textContent=message; el.classList.toggle('is-error',isError); }
+  function updatePhotoCount() {
+    const input=form.elements.photo, counter=$('#photo-count'), save=form.querySelector('[type=submit]');
+    const count=input?.files?.length||0, over=count>MAX_PHOTOS;
+    if(counter){counter.textContent=over?`Selected ${count} photos — maximum is ${MAX_PHOTOS}. Remove ${count-MAX_PHOTOS} photo(s) before saving.`:`${count} of ${MAX_PHOTOS} photos selected.`;counter.classList.toggle('is-error',over);counter.setAttribute('role',over?'alert':'status');}
+    if(input)input.setAttribute('aria-invalid',String(over));
+    if(save)save.disabled=over;
+    return !over;
+  }
   function ready() {
     if (!window.supabase || !window.TDG_SUPABASE_URL || !window.TDG_SUPABASE_ANON_KEY) {
       notice('Sign-in is not configured yet. Follow SUPABASE-SETUP.md to connect the secure inventory service.',true);
@@ -40,6 +48,7 @@
     $('#admin-search').addEventListener('input',render);
     $('#admin-vehicle-list').addEventListener('click',handleAction);
     form.addEventListener('submit',saveVehicle);
+    form.elements.photo.addEventListener('change',updatePhotoCount);
     $('#export-data').addEventListener('click',exportData);
     $('#import-file').addEventListener('change',importData);
   }
@@ -71,10 +80,9 @@
     fields.forEach(name=>{if(form.elements[name])form.elements[name].value=vehicle?.[name]??'';});
     form.elements.featured.checked=Boolean(vehicle?.featured);form.elements.sold.checked=Boolean(vehicle?.sold);
     const fileInput=form.elements.photo;if(fileInput){fileInput.value='';fileInput.multiple=true;fileInput.accept='image/jpeg,image/png,image/webp';}
-    $('#editor-title').textContent=vehicle?'Edit vehicle':'Add vehicle';editor.showModal();
+    updatePhotoCount();$('#editor-title').textContent=vehicle?'Edit vehicle':'Add vehicle';editor.showModal();
   }
   async function uploadPhotos(files) {
-    if(files.length>MAX_PHOTOS)throw new Error(`Select no more than ${MAX_PHOTOS} photos for one vehicle.`);
     const urls=[];
     for(let i=0;i<files.length;i++){
       const file=files[i];
@@ -89,9 +97,13 @@
     return urls;
   }
   async function saveVehicle(event) {
-    event.preventDefault();const submit=form.querySelector('[type=submit]');submit.disabled=true;submit.textContent='Saving…';
+    event.preventDefault();
+    // Validate the selection before changing button state or starting uploads; keep entered fields intact on errors.
+    if(!updatePhotoCount()) { notice(`You selected more than ${MAX_PHOTOS} photos. Remove some; your vehicle details are still here.`,true);return; }
+    const submit=form.querySelector('[type=submit]');submit.disabled=true;submit.textContent='Saving…';
     try {
       const data=new FormData(form),id=data.get('id')||makeId(),files=Array.from(form.elements.photo?.files||[]);
+      for(const file of files){if(!ALLOWED_TYPES.includes(file.type))throw new Error(`${file.name}: choose JPEG, PNG, or WebP photos.`);if(file.size>MAX_PHOTO_BYTES)throw new Error(`${file.name}: each photo must be 8 MB or smaller.`);}
       const existing=vehicles.find(v=>String(v.id)===String(id));
       const uploaded=files.length?await uploadPhotos(files):null;
       let imageUrls=uploaded||existing?.image_urls||[];
@@ -100,16 +112,12 @@
       if(!imageUrls.length&&imageField)imageUrls=[imageField];
       const vehicle={id,year:Number(data.get('year')),make:String(data.get('make')).trim(),model:String(data.get('model')).trim(),trim:String(data.get('trim')).trim(),price:Number(data.get('price')),mileage:Number(data.get('mileage')||0),type:data.get('type'),color:String(data.get('color')).trim(),transmission:String(data.get('transmission')).trim(),drivetrain:String(data.get('drivetrain')).trim(),fuel:String(data.get('fuel')).trim(),stock:String(data.get('stock')).trim()||null,image:imageUrls[0]||imageField||null,image_urls:imageUrls,description:String(data.get('description')).trim(),featured:form.elements.featured.checked,sold:form.elements.sold.checked};
       const {error}=await client.from('vehicles').upsert(vehicle,{onConflict:'id'});
-      if(error){
-        if(/image_urls|column/i.test(error.message))throw new Error('Photo gallery setup is incomplete. In Supabase SQL Editor, run supabase/photo-gallery-migration.sql, then retry.');
-        throw error;
-      }
-      // Close immediately after the database confirms the save; refresh the list afterward.
+      if(error){if(/image_urls|column/i.test(error.message))throw new Error('Photo gallery setup is incomplete. In Supabase SQL Editor, run supabase/photo-gallery-migration.sql, then retry.');throw error;}
       if(editor.open)editor.close();
-      form.reset();notice('Vehicle saved successfully. Refreshing inventory…');
+      form.reset();updatePhotoCount();notice('Vehicle saved successfully.');
       await loadVehicles();
-    } catch(error) { notice(`Could not save vehicle: ${error.message}`,true); }
-    finally { submit.disabled=false;submit.textContent='Save vehicle'; }
+    } catch(error) { notice(`Could not save vehicle: ${error.message} Your entered vehicle details have been kept; correct the issue and try again.`,true); }
+    finally { submit.textContent='Save vehicle';updatePhotoCount(); }
   }
   async function handleAction(event) {
     const button=event.target.closest('button[data-action]');if(!button)return;

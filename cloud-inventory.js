@@ -2,12 +2,12 @@
   'use strict';
   const KEY='tdg-inventory-v1';
   if(!window.supabase||!window.TDG_SUPABASE_URL||!window.TDG_SUPABASE_ANON_KEY)return;
+  const styles=document.createElement('link');styles.rel='stylesheet';styles.href='vehicle-photos.css?v=landscape-photos-50';document.head.append(styles);
   const client=window.supabase.createClient(window.TDG_SUPABASE_URL,window.TDG_SUPABASE_ANON_KEY);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number(n)||0);
   function showGallery(vehicle){
-    const dialog=document.querySelector('#vehicle-dialog'),content=document.querySelector('#vehicle-dialog-content');
-    if(!dialog||!content)return;
+    const dialog=document.querySelector('#vehicle-dialog'),content=document.querySelector('#vehicle-dialog-content');if(!dialog||!content)return;
     const photos=Array.isArray(vehicle.image_urls)&&vehicle.image_urls.length?vehicle.image_urls:(vehicle.image?[vehicle.image]:[]);
     const images=photos.map(url=>`<img class="dialog-image" loading="lazy" src="${esc(url)}" alt="${esc(`${vehicle.year} ${vehicle.make} ${vehicle.model}`)} photo">`).join('');
     const facts=[['Mileage',`${Number(vehicle.mileage||0).toLocaleString()} mi`],['Body style',vehicle.type||'—'],['Exterior',vehicle.color||'—'],['Transmission',vehicle.transmission||'—'],['Drivetrain',vehicle.drivetrain||'—'],['Fuel',vehicle.fuel||'—'],['Stock number',vehicle.stock||'—']];
@@ -15,7 +15,6 @@
     dialog.showModal();
   }
   const grid=document.querySelector('#vehicle-grid');
-  // Capture before the homepage's single-image detail handler so all uploaded photos show in the dialog.
   grid?.addEventListener('click',event=>{
     const card=event.target.closest('.vehicle-card');if(!card)return;
     let rows=[];try{rows=JSON.parse(localStorage.getItem(KEY)||'[]');}catch{}
@@ -30,6 +29,5 @@
       localStorage.setItem(KEY,JSON.stringify(rows));window.dispatchEvent(new StorageEvent('storage',{key:KEY}));
     }catch(error){console.warn('TDG inventory could not be refreshed:',error);}
   }
-  sync();
-  client.channel('public-vehicle-inventory').on('postgres_changes',{event:'*',schema:'public',table:'vehicles'},sync).subscribe();
+  sync();client.channel('public-vehicle-inventory').on('postgres_changes',{event:'*',schema:'public',table:'vehicles'},sync).subscribe();
 })();
