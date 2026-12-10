@@ -2,8 +2,8 @@
   'use strict';
   const KEY='tdg-inventory-v1';
   if(!window.supabase||!window.TDG_SUPABASE_URL||!window.TDG_SUPABASE_ANON_KEY)return;
-  // Version the stylesheet separately so published pages don't keep an old thumbnail layout.
-  const styleHref='vehicle-photos.css?v=large-gallery-thumbnails-2';
+  // Cache-bust so browsers fetch the corrected contain-fit lightbox styling.
+  const styleHref='vehicle-photos.css?v=lightbox-contain-fit-3';
   let styles=document.querySelector('link[data-tdg-vehicle-photos]');
   if(!styles){styles=document.createElement('link');styles.rel='stylesheet';styles.dataset.tdgVehiclePhotos='';document.head.append(styles);}
   styles.href=styleHref;
@@ -42,7 +42,7 @@
   grid?.addEventListener('click',event=>{
     const card=event.target.closest('.vehicle-card');if(!card)return;
     let rows=[];try{rows=JSON.parse(localStorage.getItem(KEY)||'[]');}catch{}
-    const vehicle=rows.find(v=>String(v.id)===card.dataset.id);if(!vehicle)return;
+    const vehicle=rows.find(v=>v.id===card.dataset.id);if(!vehicle)return;
     event.preventDefault();event.stopImmediatePropagation();showGallery(vehicle);
   },true);
   async function sync(){

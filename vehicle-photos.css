@@ -7,4 +7,16 @@
 .tdg-gallery-photo .dialog-image{position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center;border-radius:0}
 .tdg-gallery-photo>span{position:absolute;right:9px;bottom:9px;padding:5px 9px;border-radius:5px;background:#101820d9;color:#fff;font-size:.8rem;opacity:0;transition:opacity .15s}
 .tdg-gallery-photo:hover>span,.tdg-gallery-photo:focus-visible>span{opacity:1}
-@media(max-width:600px){#vehicle-grid .vehicle-card .vehicle-photo{height:clamp(175px,55vw,230px)!important;min-height:175px;max-height:230px}.tdg-photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}.tdg-gallery-photo{aspect-ratio:4/3}}
+/* Keep the selected full-size image entirely inside the lightbox frame without zoom/cropping. */
+.tdg-lightbox{position:fixed!important;inset:0!important;box-sizing:border-box!important;width:min(94vw,1200px)!important;height:min(90vh,900px)!important;max-width:none!important;max-height:none!important;margin:auto!important;padding:58px 68px 48px!important;overflow:hidden!important;border:0!important;border-radius:12px!important;background:#111!important;color:#fff!important}
+.tdg-lightbox::backdrop{background:rgba(0,0,0,.88)}
+.tdg-lightbox[open]{display:flex!important;align-items:center!important;justify-content:center!important}
+.tdg-lightbox figure{display:flex!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important}
+.tdg-lightbox .tdg-lightbox-image{position:static!important;display:block!important;flex:1 1 auto!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:calc(90vh - 150px)!important;object-fit:contain!important;object-position:center!important}
+.tdg-lightbox-caption{max-width:90%;color:#fff;text-align:center;font-size:.9rem}
+.tdg-lightbox-close,.tdg-lightbox-nav{position:absolute;z-index:2;display:grid;place-items:center;border:1px solid #ffffff60;background:#101820e8;color:#fff;cursor:pointer}
+.tdg-lightbox-close{top:12px;right:14px;width:42px;height:42px;border-radius:50%;font-size:30px}
+.tdg-lightbox-nav{top:50%;width:48px;height:64px;transform:translateY(-50%);border-radius:8px;font-size:42px;line-height:1}
+.tdg-lightbox-prev{left:12px}.tdg-lightbox-next{right:12px}
+.tdg-lightbox-count{position:absolute;top:24px;left:50%;transform:translateX(-50%);color:#fff;font-size:.9rem}
+@media(max-width:600px){#vehicle-grid .vehicle-card .vehicle-photo{height:clamp(175px,55vw,230px)!important;min-height:175px;max-height:230px}.tdg-photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}.tdg-gallery-photo{aspect-ratio:4/3}.tdg-lightbox{width:100vw!important;height:100dvh!important;padding:54px 48px 40px!important;border-radius:0!important}.tdg-lightbox .tdg-lightbox-image{max-height:calc(100dvh - 140px)!important}.tdg-lightbox-nav{width:38px;height:52px;font-size:34px}.tdg-lightbox-prev{left:5px}.tdg-lightbox-next{right:5px}}
