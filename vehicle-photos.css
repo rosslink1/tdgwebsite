@@ -1,16 +1,10 @@
-/* Click any vehicle gallery thumbnail to view it large; use arrows or keyboard to browse. */
-.tdg-gallery-photo{position:relative;display:block;width:100%;height:190px;padding:0;border:0;border-radius:8px;overflow:hidden;background:#111;cursor:zoom-in}
-.tdg-gallery-photo .dialog-image{width:100%;height:100%;object-fit:cover}
-.tdg-gallery-photo>span{position:absolute;right:8px;bottom:8px;padding:4px 8px;border-radius:4px;background:#101820c9;color:#fff;font-size:.75rem;opacity:0;transition:opacity .15s}
+/* Force landscape thumbnails in homepage inventory cards; override base/legacy image rules. */
+#vehicle-grid .vehicle-card .vehicle-photo{position:relative!important;display:block!important;box-sizing:border-box;width:100%!important;height:clamp(190px,24vw,280px)!important;min-height:190px;max-height:280px;aspect-ratio:16/10;flex:0 0 auto!important;overflow:hidden!important;background:#e8e8e8}
+#vehicle-grid .vehicle-card .vehicle-photo img{position:absolute!important;inset:0!important;display:block!important;box-sizing:border-box;width:100%!important;height:100%!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;object-fit:cover!important;object-position:center!important}
+/* Large, easy-to-select thumbnails in the vehicle detail gallery. */
+.tdg-photo-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px;padding:18px;max-height:62vh;overflow:auto}
+.tdg-gallery-photo{position:relative;display:block;width:100%;height:auto;aspect-ratio:4/3;padding:0;border:0;border-radius:9px;overflow:hidden;background:#111;cursor:zoom-in}
+.tdg-gallery-photo .dialog-image{position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center;border-radius:0}
+.tdg-gallery-photo>span{position:absolute;right:9px;bottom:9px;padding:5px 9px;border-radius:5px;background:#101820d9;color:#fff;font-size:.8rem;opacity:0;transition:opacity .15s}
 .tdg-gallery-photo:hover>span,.tdg-gallery-photo:focus-visible>span{opacity:1}
-.tdg-lightbox{position:fixed;inset:0;width:min(96vw,1400px);height:min(94vh,1000px);max-width:none;max-height:none;margin:auto;padding:56px 70px 48px;border:0;border-radius:12px;background:#111;color:#fff;box-shadow:0 12px 60px #0009;overflow:hidden}
-.tdg-lightbox::backdrop{background:#000e}
-.tdg-lightbox figure{display:flex;width:100%;height:100%;margin:0;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-.tdg-lightbox-image{display:block;width:100%;height:calc(100% - 34px);object-fit:contain}
-.tdg-lightbox-caption{max-width:90%;color:#fff;text-align:center;font-size:.9rem}
-.tdg-lightbox-close,.tdg-lightbox-nav{position:absolute;z-index:1;display:grid;place-items:center;border:1px solid #ffffff60;background:#101820d9;color:#fff;cursor:pointer}
-.tdg-lightbox-close{top:12px;right:14px;width:42px;height:42px;border-radius:50%;font-size:30px}
-.tdg-lightbox-nav{top:50%;width:48px;height:64px;transform:translateY(-50%);border-radius:8px;font-size:42px;line-height:1}
-.tdg-lightbox-prev{left:12px}.tdg-lightbox-next{right:12px}
-.tdg-lightbox-count{position:absolute;top:24px;left:50%;transform:translateX(-50%);color:#fff;font-size:.9rem}
-@media(max-width:600px){.tdg-gallery-photo{height:130px}.tdg-lightbox{width:100vw;height:100dvh;padding:54px 48px 40px;border-radius:0}.tdg-lightbox-nav{width:38px;height:52px;font-size:34px}.tdg-lightbox-prev{left:5px}.tdg-lightbox-next{right:5px}}
+@media(max-width:600px){#vehicle-grid .vehicle-card .vehicle-photo{height:clamp(175px,55vw,230px)!important;min-height:175px;max-height:230px}.tdg-photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}.tdg-gallery-photo{aspect-ratio:4/3}}
