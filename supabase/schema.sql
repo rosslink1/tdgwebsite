@@ -13,6 +13,7 @@ create table if not exists public.vehicles (
   drivetrain text not null default '',
   fuel text not null default '',
   stock text,
+  vin text,
   image text,
   image_urls text[] not null default '{}',
   description text not null default '',
@@ -22,6 +23,7 @@ create table if not exists public.vehicles (
   updated_at timestamptz not null default now()
 );
 alter table public.vehicles add column if not exists image_urls text[] not null default '{}';
+alter table public.vehicles add column if not exists vin text;
 
 alter table public.vehicles enable row level security;
 drop policy if exists "Public can view vehicles" on public.vehicles;
