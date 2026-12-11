@@ -5,6 +5,8 @@ A responsive static dealership website with a vehicle catalog and a shared, auth
 ## Pages
 - `index.html` — public homepage with vehicle search, details, financing information, and contact details.
 - `inventory.html` — staff-only inventory tools; staff authentication uses Supabase Auth.
+- `vehicle.html?id=<vehicle-id>` — public, shareable detail page for one vehicle.
+- `Export Google Sheet CSV` — creates a Merchant Center-ready CSV with a unique `link` URL for every listing.
 - `inventory.js`, `site.js`, `cloud-inventory.js` — browser-side inventory, listing display, authentication, and cloud sync.
 - `supabase/schema.sql` — database, access policies, and photo storage bucket.
 

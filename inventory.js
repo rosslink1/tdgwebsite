@@ -8,7 +8,7 @@
   const $ = (selector) => document.querySelector(selector);
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = (value) => new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0}).format(Number(value) || 0);
-  const fields = ['year','make','model','trim','price','mileage','type','color','transmission','drivetrain','fuel','stock','image','description'];
+  const fields = ['year','make','model','trim','price','mileage','type','color','transmission','drivetrain','fuel','stock','vin','image','description'];
   let client, vehicles = [];
   const form = $('#vehicle-form'), editor = $('#vehicle-editor');
 
@@ -50,6 +50,7 @@
     form.addEventListener('submit',saveVehicle);
     form.elements.photo.addEventListener('change',updatePhotoCount);
     $('#export-data').addEventListener('click',exportData);
+    $('#export-csv').addEventListener('click',exportCsv);
     $('#import-file').addEventListener('change',importData);
   }
   async function signIn(event) {
@@ -70,8 +71,11 @@
   }
   function render() {
     const query=($('#admin-search').value||'').trim().toLowerCase();
-    const shown=vehicles.filter(v=>`${v.year} ${v.make} ${v.model} ${v.trim||''} ${v.stock||''}`.toLowerCase().includes(query));
-    $('#admin-vehicle-list').innerHTML=shown.map(v=>`<tr><td><strong>${esc(v.year)} ${esc(v.make)} ${esc(v.model)}</strong><small>${esc(v.trim||'')}</small></td><td>${esc(v.stock||'—')}</td><td>${money(v.price)}</td><td>${v.sold?'Sold':'Available'}</td><td>${v.featured?'Yes':'No'}</td><td class="row-actions"><button class="button button-outline" data-action="edit" data-id="${esc(v.id)}">Edit</button><button class="button button-outline" data-action="sold" data-id="${esc(v.id)}">${v.sold?'Available':'Mark sold'}</button><button class="button button-outline" data-action="delete" data-id="${esc(v.id)}">Delete</button></td></tr>`).join('');
+    const shown=vehicles.filter(v=>`${v.year} ${v.make} ${v.model} ${v.trim||''} ${v.stock||''} ${v.vin||''}`.toLowerCase().includes(query));
+    $('#admin-vehicle-list').innerHTML=shown.map(v=>{
+      const link=new URL(`vehicle.html?id=${encodeURIComponent(v.id)}`,location.href).href;
+      return `<tr><td><strong>${esc(v.year)} ${esc(v.make)} ${esc(v.model)}</strong><small>${esc(v.trim||'')}</small></td><td>${esc(v.stock||'—')}</td><td>${esc(v.vin||'—')}</td><td><a class="button button-outline" href="${esc(link)}" target="_blank" rel="noopener">Open URL</a></td><td>${money(v.price)}</td><td>${v.sold?'Sold':'Available'}</td><td>${v.featured?'Yes':'No'}</td><td class="row-actions"><button class="button button-outline" data-action="edit" data-id="${esc(v.id)}">Edit</button><button class="button button-outline" data-action="sold" data-id="${esc(v.id)}">${v.sold?'Available':'Mark sold'}</button><button class="button button-outline" data-action="delete" data-id="${esc(v.id)}">Delete</button></td></tr>`;
+    }).join('');
     $('#admin-empty').hidden=shown.length>0;
     $('#admin-stats').innerHTML=`<div><strong>${vehicles.length}</strong><span>Total listings</span></div><div><strong>${vehicles.filter(v=>!v.sold).length}</strong><span>Available</span></div><div><strong>${vehicles.filter(v=>v.sold).length}</strong><span>Sold</span></div>`;
   }
@@ -110,9 +114,13 @@
       const imageField=String(data.get('image')||'').trim();
       if(!uploaded&&imageField&&(!imageUrls.length||imageUrls[0]!==imageField))imageUrls=[imageField];
       if(!imageUrls.length&&imageField)imageUrls=[imageField];
-      const vehicle={id,year:Number(data.get('year')),make:String(data.get('make')).trim(),model:String(data.get('model')).trim(),trim:String(data.get('trim')).trim(),price:Number(data.get('price')),mileage:Number(data.get('mileage')||0),type:data.get('type'),color:String(data.get('color')).trim(),transmission:String(data.get('transmission')).trim(),drivetrain:String(data.get('drivetrain')).trim(),fuel:String(data.get('fuel')).trim(),stock:String(data.get('stock')).trim()||null,image:imageUrls[0]||imageField||null,image_urls:imageUrls,description:String(data.get('description')).trim(),featured:form.elements.featured.checked,sold:form.elements.sold.checked};
+      const vehicle={id,year:Number(data.get('year')),make:String(data.get('make')).trim(),model:String(data.get('model')).trim(),trim:String(data.get('trim')).trim(),price:Number(data.get('price')),mileage:Number(data.get('mileage')||0),type:data.get('type'),color:String(data.get('color')).trim(),transmission:String(data.get('transmission')).trim(),drivetrain:String(data.get('drivetrain')).trim(),fuel:String(data.get('fuel')).trim(),stock:String(data.get('stock')).trim()||null,vin:String(data.get('vin')).trim().toUpperCase()||null,image:imageUrls[0]||imageField||null,image_urls:imageUrls,description:String(data.get('description')).trim(),featured:form.elements.featured.checked,sold:form.elements.sold.checked};
       const {error}=await client.from('vehicles').upsert(vehicle,{onConflict:'id'});
-      if(error){if(/image_urls|column/i.test(error.message))throw new Error('Photo gallery setup is incomplete. In Supabase SQL Editor, run supabase/photo-gallery-migration.sql, then retry.');throw error;}
+      if(error){
+        if(/\bvin\b|vin.*column|column.*vin/i.test(error.message))throw new Error('VIN support is incomplete. In Supabase SQL Editor, run supabase/vin-migration.sql, then retry.');
+        if(/image_urls|column/i.test(error.message))throw new Error('Photo gallery setup is incomplete. In Supabase SQL Editor, run supabase/photo-gallery-migration.sql, then retry.');
+        throw error;
+      }
       if(editor.open)editor.close();
       form.reset();updatePhotoCount();notice('Vehicle saved successfully.');
       await loadVehicles();
@@ -131,12 +139,53 @@
       await loadVehicles();
     } catch(error) { notice(`Action failed: ${error.message}`,true); }
   }
-  function exportData(){const blob=new Blob([JSON.stringify(vehicles,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tdg-inventory.json';a.click();URL.revokeObjectURL(url);}
+  function exportData(){
+    const rows=vehicles.map(v=>({...v,link:new URL(`vehicle.html?id=${encodeURIComponent(v.id)}`,location.href).href}));
+    const blob=new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tdg-inventory.json';a.click();URL.revokeObjectURL(url);
+  }
+  function exportCsv(){
+    const headers=['id','link','title','description','image_link','additional_image_link','availability','condition','price','brand','model','vin','color','vehicle_type','mileage','transmission','drivetrain','fuel','stock','year','trim','featured','sold'];
+    const rows=vehicles.map(v=>{
+      const imageUrls=Array.isArray(v.image_urls)?v.image_urls:(v.image?[v.image]:[]);
+      const values={
+        id:v.id,
+        link:new URL(`vehicle.html?id=${encodeURIComponent(v.id)}`,location.href).href,
+        title:[v.year,v.make,v.model,v.trim].filter(Boolean).join(' '),
+        description:v.description||`Used ${[v.year,v.make,v.model,v.trim].filter(Boolean).join(' ')} at Texas Dealer Group.`,
+        image_link:v.image||imageUrls[0]||'',
+        additional_image_link:imageUrls.slice(1).join('|'),
+        availability:v.sold?'out of stock':'in stock',
+        condition:'used',
+        price:`${Number(v.price||0)} USD`,
+        brand:v.make||'',
+        model:v.model||'',
+        vin:v.vin||'',
+        color:v.color||'',
+        vehicle_type:v.type||'',
+        mileage:`${Number(v.mileage||0)} mi`,
+        transmission:v.transmission||'',
+        drivetrain:v.drivetrain||'',
+        fuel:v.fuel||'',
+        stock:v.stock||'',
+        year:v.year,
+        trim:v.trim||'',
+        featured:Boolean(v.featured),
+        sold:Boolean(v.sold)
+      };
+      return headers.map(h=>csvValue(values[h]));
+    });
+    const csv='\uFEFF'+[headers.join(','),...rows.map(row=>row.join(','))].join('\r\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tdg-merchant-center-inventory.csv';a.click();URL.revokeObjectURL(url);
+  }
+  function csvValue(value){
+    const text=String(value??'');
+    return /[",\r\n]/.test(text)?`"${text.replace(/"/g,'""')}"`:text;
+  }
   async function importData(event) {
     const file=event.target.files?.[0];if(!file)return;
     try {
       const parsed=JSON.parse(await file.text());if(!Array.isArray(parsed))throw new Error('The JSON file must contain an array of vehicles.');
-      const rows=parsed.map(v=>({id:String(v.id||makeId()),year:Number(v.year),make:String(v.make||''),model:String(v.model||''),trim:String(v.trim||''),price:Number(v.price||0),mileage:Number(v.mileage||0),type:String(v.type||'Other'),color:String(v.color||''),transmission:String(v.transmission||''),drivetrain:String(v.drivetrain||''),fuel:String(v.fuel||''),stock:v.stock?String(v.stock):null,image:v.image||null,image_urls:Array.isArray(v.image_urls)?v.image_urls:(v.image?[v.image]:[]),description:String(v.description||''),featured:Boolean(v.featured),sold:Boolean(v.sold)}));
+      const rows=parsed.map(v=>({id:String(v.id||makeId()),year:Number(v.year),make:String(v.make||''),model:String(v.model||''),trim:String(v.trim||''),price:Number(v.price||0),mileage:Number(v.mileage||0),type:String(v.type||'Other'),color:String(v.color||''),transmission:String(v.transmission||''),drivetrain:String(v.drivetrain||''),fuel:String(v.fuel||''),stock:v.stock?String(v.stock):null,vin:v.vin?String(v.vin).trim().toUpperCase():null,image:v.image||null,image_urls:Array.isArray(v.image_urls)?v.image_urls:(v.image?[v.image]:[]),description:String(v.description||''),featured:Boolean(v.featured),sold:Boolean(v.sold)}));
       if(rows.some(v=>!v.make||!v.model||!v.year))throw new Error('Every vehicle needs a year, make, and model.');
       const {error}=await client.from('vehicles').upsert(rows,{onConflict:'id'});if(error)throw error;
       notice(`Imported ${rows.length} vehicle(s).`);await loadVehicles();
