@@ -11,6 +11,36 @@ The inventory manager uses Supabase Auth, a shared Postgres inventory table, and
 
 The SQL enables public read-only access to vehicle listings and restricts listing edits and photo uploads to authenticated users. Keep public sign-ups disabled and only create accounts for trusted staff. Supabase project credentials are required before sign-in or shared inventory can work.
 
+## Google Merchant Center inventory feed
+
+The inventory manager's **Export Google Sheet CSV** button downloads a one-time CSV. To publish a stable, automatically refreshed CSV URL:
+
+1. Install the [Supabase CLI](https://supabase.com/docs/guides/cli) and link it to the project:
+   ```sh
+   supabase login
+   supabase link --project-ref nvkztncdwgkhotgmhias
+   ```
+2. Generate a webhook secret in your terminal, then set the function secrets. Use the generated value in the database webhook in the next step:
+   ```sh
+   openssl rand -hex 32
+   supabase secrets set INVENTORY_FEED_WEBHOOK_SECRET='replace-with-generated-value' PUBLIC_SITE_URL=https://www.texasdealergroup.com
+   ```
+   Replace the quoted value with the output from `openssl`.
+   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to the Edge Function by Supabase. Never put the service-role key in website code or the webhook header.
+3. Deploy the function with JWT verification disabled; it authenticates requests using the webhook secret instead:
+   ```sh
+   supabase functions deploy sync-inventory-feed --no-verify-jwt
+   ```
+4. In Supabase Dashboard, open **Database → Webhooks** and create a webhook for table `public.vehicles`. Select **INSERT**, **UPDATE**, and **DELETE**, use method **POST**, and set the URL to:
+   `https://nvkztncdwgkhotgmhias.supabase.co/functions/v1/sync-inventory-feed`
+   Add headers `Authorization: Bearer <generated-secret>` and `Content-Type: application/json`.
+5. In **Storage**, create a public bucket named `inventory-feed`. Do not store private files in this bucket.
+6. Invoke the function once with a `vehicles` event (for example via the Edge Function's **Test** panel) to publish the current inventory immediately. Use a POST body with `{"type":"UPDATE","schema":"public","table":"vehicles","record":{},"old_record":{}}` and the same Authorization header.
+7. Copy the stable public file URL into Merchant Center as the feed URL:
+   `https://nvkztncdwgkhotgmhias.supabase.co/storage/v1/object/public/inventory-feed/tdg-merchant-center-inventory.csv`
+
+The function reads the latest complete inventory after each database change, so adding, editing, marking sold/available, or deleting a vehicle refreshes the same CSV file. Sold vehicles remain in the feed with `availability` set to `out of stock`. The feed includes the same listing fields as the manual CSV export; its bucket is public because Merchant Center must fetch it without signing in.
+
 ## Business contact details
 The public website is configured to display Texas Dealer Group Inc., 2405 Koster Rd Bldg B, Alvin, TX 77511; phone (281) 541-1881; and email richard@texasdealergroup.com. Contact-form submissions, including financing inquiries, open the visitor's email application addressed to that inbox. Email delivery depends on the visitor having a configured email app.
 
