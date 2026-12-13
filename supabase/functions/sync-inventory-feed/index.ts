@@ -58,9 +58,22 @@ Deno.serve(async (request) => {
 
   const webhookSecret = Deno.env.get('INVENTORY_FEED_WEBHOOK_SECRET');
   const authorization = request.headers.get('Authorization');
-  const providedSecret = request.headers.get('x-inventory-feed-secret') ||
+  const customSecret = request.headers.get('x-inventory-feed-secret');
+  const providedSecret = customSecret ||
     (authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null);
-  if (!webhookSecret || providedSecret !== webhookSecret) {
+  if (!webhookSecret) {
+    console.error('INVENTORY_FEED_WEBHOOK_SECRET is not configured for this function.');
+    return new Response('Function secret is not configured.', { status: 500 });
+  }
+  if (!providedSecret) {
+    console.warn('Inventory feed request did not include a supported secret header.');
+    return new Response('Missing inventory feed secret header.', { status: 401 });
+  }
+  if (providedSecret !== webhookSecret) {
+    console.warn('Inventory feed request secret did not match the configured function secret.', {
+      customHeaderPresent: Boolean(customSecret),
+      bearerHeaderPresent: Boolean(authorization?.startsWith('Bearer ')),
+    });
     return new Response('Unauthorized', { status: 401 });
   }
 
