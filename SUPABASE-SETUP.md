@@ -33,9 +33,9 @@ The inventory manager's **Export Google Sheet CSV** button downloads a one-time 
    ```
 4. In Supabase Dashboard, open **Database → Webhooks** and create a webhook for table `public.vehicles`. Select **INSERT**, **UPDATE**, and **DELETE**, use method **POST**, and set the URL to:
    `https://nvkztncdwgkhotgmhias.supabase.co/functions/v1/sync-inventory-feed`
-   Add headers `Authorization: Bearer <generated-secret>` and `Content-Type: application/json`.
+   Add headers `x-inventory-feed-secret: <generated-secret>` and `Content-Type: application/json`. Use the secret value only (no `Bearer` prefix). The function also accepts the legacy `Authorization: Bearer <generated-secret>` header.
 5. In **Storage**, create a public bucket named `inventory-feed`. Do not store private files in this bucket.
-6. Invoke the function once with a `vehicles` event (for example via the Edge Function's **Test** panel) to publish the current inventory immediately. Use a POST body with `{"type":"UPDATE","schema":"public","table":"vehicles","record":{},"old_record":{}}` and the same Authorization header.
+6. Invoke the function once with a `vehicles` event (for example via the Edge Function's **Test** panel) to publish the current inventory immediately. Use a POST body with `{"type":"UPDATE","schema":"public","table":"vehicles","record":{},"old_record":{}}` and the header `x-inventory-feed-secret: <generated-secret>`.
 7. Copy the stable public file URL into Merchant Center as the feed URL:
    `https://nvkztncdwgkhotgmhias.supabase.co/storage/v1/object/public/inventory-feed/tdg-merchant-center-inventory.csv`
 
