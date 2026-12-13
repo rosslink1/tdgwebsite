@@ -57,7 +57,10 @@ Deno.serve(async (request) => {
   }
 
   const webhookSecret = Deno.env.get('INVENTORY_FEED_WEBHOOK_SECRET');
-  if (!webhookSecret || request.headers.get('Authorization') !== `Bearer ${webhookSecret}`) {
+  const authorization = request.headers.get('Authorization');
+  const providedSecret = request.headers.get('x-inventory-feed-secret') ||
+    (authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null);
+  if (!webhookSecret || providedSecret !== webhookSecret) {
     return new Response('Unauthorized', { status: 401 });
   }
 
