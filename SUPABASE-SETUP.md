@@ -42,7 +42,7 @@ The inventory manager's **Export Google Sheet CSV** button downloads a one-time 
 The function reads the latest complete inventory after each database change, so adding, editing, marking sold/available, or deleting a vehicle refreshes the same CSV file. Sold vehicles remain in the feed with `availability` set to `out of stock`. The feed includes the same listing fields as the manual CSV export; its bucket is public because Merchant Center must fetch it without signing in.
 
 ## Business contact details
-The public website is configured to display Texas Dealer Group Inc., 2405 Koster Rd Bldg B, Alvin, TX 77511; phone (281) 541-1881; and email richard@texasdealergroup.com. Contact-form submissions, including financing inquiries, open the visitor's email application addressed to that inbox. Email delivery depends on the visitor having a configured email app.
+The public website is configured to display Texas Dealer Group Inc., 2405 Koster Rd Bldg B, Alvin, TX 77511; phone (281) 541-1881; and email richard@texasdealergroup.com. Contact-form submissions open the visitor's email application addressed to that inbox. Email delivery depends on the visitor having a configured email app.
 
 ## Notes
 - The public home page loads shared inventory from Supabase on startup and refreshes when inventory changes. Older local demo inventory is replaced after a successful cloud fetch.
